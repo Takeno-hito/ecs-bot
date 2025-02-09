@@ -5,8 +5,6 @@ import (
 	"github.com/joho/godotenv"
 	"github.com/sirupsen/logrus"
 	"os"
-	"os/signal"
-	"syscall"
 )
 
 func main() {
@@ -29,9 +27,11 @@ func main() {
 
 	bot.Run()
 
-	quit := make(chan os.Signal, 1)
-	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM, os.Interrupt, os.Kill)
-	<-quit
+	logrus.Info("command has been executed successfully")
+
+	//quit := make(chan os.Signal, 1)
+	//signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM, os.Interrupt, os.Kill)
+	//<-quit
 
 	logrus.Warn("Shutting down...")
 

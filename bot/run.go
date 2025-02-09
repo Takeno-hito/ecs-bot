@@ -9,12 +9,12 @@ import (
 )
 
 const (
-	LeaderRoleId      = "1196348597340491849"
-	ParticipantRoleId = "1196348556190171156"
-	CoachRoleId       = "1196348690936385606"
-	StaffRoleId       = "1196348936106016869"
-	GuildId           = "1196348379161174076"
-	PlayoffRoleId     = "1214792826592956476"
+	LeaderRoleId      = "1331080506820919408"
+	ParticipantRoleId = "1331080506820919407"
+	CoachRoleId       = "1331080506808209447"
+	StaffRoleId       = "1331080506820919409"
+	GuildId           = "1331080506791428206"
+	PlayoffRoleId     = "1331080507563184143"
 	NoRoleRoleId      = "1207204509055721522"
 )
 
@@ -33,11 +33,11 @@ func Run() {
 		panic(err)
 	}
 
-	setRoleToMembers(records)
+	//setRoleToMembers(records)
+	//
+	//setNoRoleToMembers()
 
-	setNoRoleToMembers()
-
-	//generateTeams(records)
+	generateTeams(records)
 }
 
 func setNoRoleToMembers() {
@@ -232,7 +232,7 @@ func generateTeams(data [][]string) {
 					Deny: discordgo.PermissionViewChannel,
 				},
 			},
-			ParentID: "1196350726985744394",
+			ParentID: "1331080509291237556",
 			NSFW:     false,
 		})
 
@@ -265,8 +265,13 @@ func generateTeams(data [][]string) {
 					Deny: discordgo.PermissionViewChannel,
 				},
 			},
-			ParentID: "1208040837456334878",
+			ParentID: "1333076629970354228",
 			NSFW:     false,
 		})
+
+		if err != nil {
+			logrus.Errorf("cannot create channel: %v", err)
+			return
+		}
 	}
 }
