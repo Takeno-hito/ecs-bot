@@ -1,21 +1,29 @@
 package bot
 
 import (
+	"cmp"
 	"embed"
 	"encoding/csv"
 	"errors"
 	"github.com/bwmarrin/discordgo"
 	"github.com/sirupsen/logrus"
+	"slices"
 )
 
 const (
-	LeaderRoleId      = "1331080506820919408"
-	ParticipantRoleId = "1331080506820919407"
-	CoachRoleId       = "1331080506808209447"
-	StaffRoleId       = "1331080506820919409"
-	GuildId           = "1331080506791428206"
-	PlayoffRoleId     = "1331080507563184143"
-	NoRoleRoleId      = "1207204509055721522"
+	LeaderRoleId       = "1476844268210360330"
+	ParticipantRoleId  = "1476844187096973434"
+	CoachRoleId        = "1476844336837558340"
+	StaffRoleId        = "1444228859125043262"
+	GuildId            = "1417766824178614274"
+	PlayoffRoleId      = "1331080506808209445"
+	NoRoleRoleId       = "1448945407177523300"
+	TeamVcCategoryId   = "1448943890945146901"
+	TeamTextCategoryId = "1448944529238528030"
+)
+
+var (
+	ErrAlreadyHasRole = errors.New("already has role")
 )
 
 //go:embed data.csv
@@ -23,21 +31,26 @@ var dataCsv embed.FS
 
 func Run() {
 	data, err := dataCsv.Open("data.csv")
+	logrus.SetLevel(logrus.DebugLevel)
 	if err != nil {
 		panic(err)
 	}
 
 	r := csv.NewReader(data)
+	r.Comma = '\t'
 	records, err := r.ReadAll()
 	if err != nil {
 		panic(err)
 	}
 
-	//setRoleToMembers(records)
-	//
-	//setNoRoleToMembers()
-
-	generateTeams(records)
+	if len(records[0]) == 2 {
+		generateTeams(records)
+	} else if len(records[0]) == 8 {
+		setRoleToMembers(records)
+		setNoRoleToMembers()
+	} else {
+		logrus.Errorf("invalid data: %v", records)
+	}
 }
 
 func setNoRoleToMembers() {
@@ -92,20 +105,6 @@ func setRoleToMembers(data [][]string) {
 			continue
 		}
 
-		//var hasRole bool
-		//if member.Roles != nil {
-		//	for _, r := range member.Roles {
-		//		if r == LeaderRoleId || r == ParticipantRoleId || r == CoachRoleId {
-		//			logrus.Debugf("already has role: %v, skipping...", member.User.Username)
-		//			hasRole = true
-		//			break
-		//		}
-		//	}
-		//}
-		//if hasRole {
-		//	continue
-		//}
-
 		var role *discordgo.Role
 
 		for _, r := range roles {
@@ -122,6 +121,10 @@ func setRoleToMembers(data [][]string) {
 
 		err = updateMember(role.ID, member, teamRole, displayName)
 		if err != nil {
+			if errors.Is(err, ErrAlreadyHasRole) {
+				logrus.Debugf("already has role: %v, skipping...", member.User.Username)
+				continue
+			}
 			logrus.Errorf("cannot update member: %v, %v", err, member.User.Username)
 			return
 		} else {
@@ -130,17 +133,35 @@ func setRoleToMembers(data [][]string) {
 	}
 }
 
+func sameStringContains[T cmp.Ordered](a, b []T) bool {
+	slices.Sort(a)
+	slices.Sort(b)
+
+	if len(a) != len(b) {
+		return false
+	}
+	for i, v := range a {
+		if v != b[i] {
+			return false
+		}
+	}
+
+	return true
+}
+
 func updateMember(teamRoleId string, member *discordgo.Member, role string, displayName string) error {
 	roles := make([]string, 0)
 
 	roles = append(roles, teamRoleId)
 
-	roles = append(roles, PlayoffRoleId)
-
 	switch role {
 	case "Leader":
 		roles = append(roles, LeaderRoleId)
 		roles = append(roles, ParticipantRoleId)
+	case "Leader&Coach":
+		roles = append(roles, LeaderRoleId)
+		roles = append(roles, ParticipantRoleId)
+		roles = append(roles, CoachRoleId)
 	case "Player&Coach":
 		roles = append(roles, ParticipantRoleId)
 		roles = append(roles, CoachRoleId)
@@ -150,6 +171,12 @@ func updateMember(teamRoleId string, member *discordgo.Member, role string, disp
 		roles = append(roles, ParticipantRoleId)
 	default:
 		return errors.New("unknown role: " + role)
+	}
+
+	roles = append(roles, PlayoffRoleId)
+
+	if sameStringContains(member.Roles, roles) && displayName == member.Nick {
+		return ErrAlreadyHasRole
 	}
 
 	params := &discordgo.GuildMemberParams{
@@ -232,7 +259,7 @@ func generateTeams(data [][]string) {
 					Deny: discordgo.PermissionViewChannel,
 				},
 			},
-			ParentID: "1331080509291237556",
+			ParentID: TeamVcCategoryId,
 			NSFW:     false,
 		})
 
@@ -265,7 +292,7 @@ func generateTeams(data [][]string) {
 					Deny: discordgo.PermissionViewChannel,
 				},
 			},
-			ParentID: "1333076629970354228",
+			ParentID: TeamTextCategoryId,
 			NSFW:     false,
 		})
 
